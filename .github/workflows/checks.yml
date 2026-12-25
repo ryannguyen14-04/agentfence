@@ -19,5 +19,5 @@ jobs:
       - name: Check container startup and policy decision
         run: |
           docker run -d --name sandbox -p 127.0.0.1:8000:8000 agentfence:check
-          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8000/decisions
+          curl --retry 12 --retry-delay 1 --retry-all-errors --max-time 3 -fsS http://127.0.0.1:8000/decisions
           curl -fsS -H 'Content-Type: application/json' -d '{"role":"reader","action":"send"}' http://127.0.0.1:8000/decisions | python -c 'import json,sys; assert json.load(sys.stdin)["allowed"] is False'
