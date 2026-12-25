@@ -1,0 +1,23 @@
+name: Policy and API checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v
+      - run: docker build -t agentfence:check .
+      - name: Check container startup and policy decision
+        run: |
+          docker run -d --name sandbox -p 127.0.0.1:8000:8000 agentfence:check
+          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:8000/decisions
+          curl -fsS -H 'Content-Type: application/json' -d '{"role":"reader","action":"send"}' http://127.0.0.1:8000/decisions | python -c 'import json,sys; assert json.load(sys.stdin)["allowed"] is False'
